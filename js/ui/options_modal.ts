@@ -14,6 +14,7 @@ import {
     SLIDER_OPTION,
     SliderOption,
 } from '../options';
+import { SCREEN_SCANLINE, SCREEN_SMOOTH } from './screen';
 
 type OptionsPanelId = 'screen' | 'audio' | 'joystick' | 'system' | 'network';
 
@@ -43,8 +44,8 @@ const PANEL_IDS: Record<OptionsPanelId, string> = {
 const PANEL_ORDER: OptionsPanelId[] = [
     'screen',
     'joystick',
-    'audio',
     'network',
+    'audio',
     'system',
 ];
 
@@ -171,12 +172,59 @@ export class OptionsModal {
         }
 
         const list = document.createElement('ul');
-        for (const option of listOptions) {
+        for (let i = 0; i < listOptions.length; i++) {
+            const option = listOptions[i];
+            const next = listOptions[i + 1];
+            if (
+                option.name === SCREEN_SCANLINE &&
+                next?.name === SCREEN_SMOOTH &&
+                next.type === BOOLEAN_OPTION
+            ) {
+                list.appendChild(this.renderCheckboxPair(option, next));
+                i++;
+                continue;
+            }
             list.appendChild(this.renderOption(option));
         }
         block.appendChild(list);
 
         return block;
+    }
+
+    private renderCheckboxInLabel(
+        option: Option,
+        onChange: (evt: InputEvent & { target: HTMLInputElement }) => void
+    ): HTMLLabelElement {
+        const { name, label } = option;
+        const labelElement = document.createElement('label');
+        labelElement.className = 'options-checkbox-pair__item';
+
+        const inputElement = document.createElement('input');
+        const checked = this.options.getOption(name) as boolean;
+        inputElement.setAttribute('type', 'checkbox');
+        inputElement.checked = checked;
+        inputElement.id = name;
+        inputElement.addEventListener('change', onChange);
+
+        labelElement.appendChild(inputElement);
+        labelElement.appendChild(document.createTextNode(label));
+        return labelElement;
+    }
+
+    private renderCheckboxPair(
+        left: Option,
+        right: Option
+    ): HTMLLIElement {
+        const onChange = (evt: InputEvent & { target: HTMLInputElement }) => {
+            this.options.setOption(evt.target.id, evt.target.checked);
+        };
+
+        const listItem = document.createElement('li');
+        listItem.className = 'options-checkbox-pair';
+
+        listItem.appendChild(this.renderCheckboxInLabel(left, onChange));
+        listItem.appendChild(this.renderCheckboxInLabel(right, onChange));
+        return listItem;
     }
 
     private renderOption(option: Option): HTMLLIElement {
@@ -262,7 +310,17 @@ export class OptionsModal {
                         radioElement.checked = value.value === String(selected);
                         radioElement.addEventListener('change', onChange);
                         const text = document.createElement('span');
-                        text.textContent = value.name;
+                        text.className = 'radio-option__text';
+                        const title = document.createElement('span');
+                        title.className = 'radio-option__title';
+                        title.textContent = value.name;
+                        text.appendChild(title);
+                        if (value.hint) {
+                            const hint = document.createElement('span');
+                            hint.className = 'radio-option__hint';
+                            hint.textContent = value.hint;
+                            text.appendChild(hint);
+                        }
                         radioLabel.appendChild(radioElement);
                         radioLabel.appendChild(text);
                         container.appendChild(radioLabel);

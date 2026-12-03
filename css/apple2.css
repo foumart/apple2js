@@ -1309,6 +1309,7 @@ body.embedded-page.apple2e #display {
     position: relative;
     z-index: 1;
     padding: 6px 8px;
+    overflow-x: hidden;
     overflow-y: auto;
     flex: 1 1 auto;
     min-height: 0;
@@ -1501,10 +1502,49 @@ body.embedded-page.apple2e #display {
 
 #options-modal .radio-group .radio-option {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 4px;
     cursor: pointer;
     margin: 0;
+}
+
+#options-modal .radio-group .radio-option__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.1;
+}
+
+#options-modal .radio-group .radio-option__hint {
+    font-size: 6px;
+    color: #8f8;
+    text-shadow: none;
+    margin-top: 3px;
+}
+
+#options-modal li.options-checkbox-pair {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0 8px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#options-modal label.options-checkbox-pair__item {
+    display: inline-flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+#options-modal label.options-checkbox-pair__item input {
+    flex-shrink: 0;
 }
 
 #options-modal .radio-group .radio-option input {

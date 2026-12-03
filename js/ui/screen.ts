@@ -60,8 +60,8 @@ export class Screen implements OptionHandler {
                         type: RADIO_OPTION,
                         defaultVal: 'true',
                         values: [
-                            { name: 'GL Renderer', value: 'true' },
-                            { name: 'Canvas', value: 'false' },
+                            { name: 'GL Renderer', value: 'true', hint: '(NTSC)' },
+                            { name: 'Canvas', value: 'false', hint: '(Digital)' },
                         ],
                     },
                     {
@@ -105,6 +105,12 @@ export class Screen implements OptionHandler {
                         defaultVal: true,
                     },
                     {
+                        name: SCREEN_SMOOTH,
+                        label: 'Smoothing',
+                        type: BOOLEAN_OPTION,
+                        defaultVal: true,
+                    },
+                    {
                         name: SCREEN_SCANLINE_SLIDE,
                         label: '',
                         type: SLIDER_OPTION,
@@ -112,12 +118,6 @@ export class Screen implements OptionHandler {
                         max: 1,
                         step: 0.1,
                         defaultVal: 0.5,
-                    },
-                    {
-                        name: SCREEN_SMOOTH,
-                        label: 'Smoothing',
-                        type: BOOLEAN_OPTION,
-                        defaultVal: true,
                     },
                     /*{
                         name: SCREEN_FULL_PAGE,

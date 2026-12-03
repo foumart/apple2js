@@ -29,7 +29,7 @@ export interface SelectOption extends Option {
 export interface RadioOption extends Option {
     type: typeof RADIO_OPTION;
     defaultVal: string;
-    values: Array<{ name: string; value: string }>;
+    values: Array<{ name: string; value: string; hint?: string }>;
 }
 
 export interface SliderOption extends Option {
