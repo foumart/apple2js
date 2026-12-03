@@ -9,6 +9,16 @@
  * uthernet-fetch.php handing pages back as inert bytes.
  */
 
+/**
+ * Requests allowed per visitor each minute and each day, and for all
+ * visitors together each minute. uthernet-net.php answers other machines
+ * with null and does no work, so it has no limit.
+ */
+const UTHERNET_LIMITS = array(
+    'dns' => array('minute' => 3, 'day' => 150, 'all' => 60),
+    'fetch' => array('minute' => 6, 'day' => 300, 'all' => 120),
+);
+
 function uthernet_guard($bucket)
 {
     // Marks a response as coming from a script that ran. A static server
@@ -27,11 +37,8 @@ function uthernet_guard($bucket)
         echo 'refused';
         exit;
     }
-    // uthernet-net.php answers other machines with null and does no work,
-    // so it has no limit.
-    $limits = array('dns' => 3, 'fetch' => 6);
-    if (isset($limits[$bucket]) && !uthernet_local_machine()) {
-        uthernet_rate_limit($bucket, $limits[$bucket], 60);
+    if (array_key_exists($bucket, UTHERNET_LIMITS) && !uthernet_local_machine()) {
+        uthernet_rate_limit($bucket, UTHERNET_LIMITS[$bucket]);
     }
 }
 
@@ -90,17 +97,36 @@ function uthernet_origin_host()
     return strtolower($parts['host']);
 }
 
-function uthernet_rate_limit($bucket, $max, $window)
+function uthernet_rate_limit($bucket, $limits)
 {
-    $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0';
     $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'uthernet-rl';
     if (!is_dir($dir)) {
         @mkdir($dir, 0700, true);
     }
-    $file = $dir . DIRECTORY_SEPARATOR . hash('sha256', $bucket . '|' . $ip);
-    $handle = @fopen($file, 'c+');
+    if (mt_rand(1, 200) === 1) {
+        uthernet_prune_limits($dir);
+    }
+    $client = uthernet_client_key();
+    $allowed = uthernet_hit($dir, $bucket . '|' . $client, $limits['minute'], 60)
+        && uthernet_hit($dir, $bucket . '|day|' . $client, $limits['day'], 86400)
+        && uthernet_hit($dir, $bucket . '|all', $limits['all'], 60);
+    if (!$allowed) {
+        http_response_code(429);
+        header('Content-Type: text/plain');
+        echo 'busy';
+        exit;
+    }
+}
+
+/**
+ * Records one request under $key unless $max were already made in the
+ * last $window seconds. A store that cannot be opened does not block.
+ */
+function uthernet_hit($dir, $key, $max, $window)
+{
+    $handle = @fopen($dir . DIRECTORY_SEPARATOR . hash('sha256', $key), 'c+');
     if ($handle === false) {
-        return;
+        return true;
     }
     flock($handle, LOCK_EX);
     $decoded = json_decode((string) stream_get_contents($handle), true);
@@ -120,12 +146,58 @@ function uthernet_rate_limit($bucket, $max, $window)
     }
     flock($handle, LOCK_UN);
     fclose($handle);
-    if ($busy) {
-        http_response_code(429);
-        header('Content-Type: text/plain');
-        echo 'busy';
-        exit;
+    return !$busy;
+}
+
+/** Every window is at most a day, so older files only hold expired hits. */
+function uthernet_prune_limits($dir)
+{
+    $cutoff = time() - 2 * 86400;
+    foreach (glob($dir . DIRECTORY_SEPARATOR . '*') ?: array() as $file) {
+        if (@filemtime($file) < $cutoff) {
+            @unlink($file);
+        }
     }
+}
+
+/**
+ * The visitor's address for the rate limits. One IPv6 connection usually
+ * owns a whole /64, so those addresses count as one visitor.
+ */
+function uthernet_client_key()
+{
+    $addr = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0';
+    $packed = @inet_pton($addr);
+    if ($packed === false || strlen($packed) !== 16) {
+        return $addr;
+    }
+    if (substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+        return inet_ntop(substr($packed, 12));
+    }
+    return bin2hex(substr($packed, 0, 8)) . '::/64';
+}
+
+/** Sites on this server that Apple programs are meant to reach, such as GridLock's stage and score scripts. */
+const UTHERNET_OWN_HOSTS_ALLOWED = array('a2.foumartgames.com');
+
+/**
+ * True when a fetch would come back to this server: a name under this
+ * site's domain, or the address the server answers on. Such requests
+ * would arrive from the server itself and get past any rule that trusts
+ * its own address.
+ */
+function uthernet_own_target($host, $ip = null)
+{
+    $host = strtolower(rtrim($host, '.'));
+    if (in_array($host, UTHERNET_OWN_HOSTS_ALLOWED, true)) {
+        return false;
+    }
+    $site = preg_replace('/^www\./', '', uthernet_request_host());
+    if ($site !== '' && ($host === $site || substr($host, -strlen($site) - 1) === '.' . $site)) {
+        return true;
+    }
+    $own = isset($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : '';
+    return $ip !== null && $own !== '' && $ip === $own;
 }
 
 /**

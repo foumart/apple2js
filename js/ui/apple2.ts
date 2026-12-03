@@ -50,6 +50,7 @@ import {
     tryRestoreDiskAutosave,
 } from './disk_autosave';
 import { hasFullState, loadFullState, saveFullState } from './save_state';
+import { setOnlinePrompt } from '../cards/uthernet2';
 
 let startTime = Date.now();
 let lastCycles = 0;
@@ -167,6 +168,31 @@ export function openAlert(msg: string) {
     const el = document.querySelector<HTMLDivElement>('#alert-modal .message')!;
     el.innerText = msg;
     MicroModal.show('alert-modal');
+}
+
+/** The machine stays paused while the dialog is open so the program does not time out. */
+function askOnline(host: string): Promise<boolean> {
+    return new Promise((resolve) => {
+        const wasRunning = _apple2.isRunning();
+        if (wasRunning) {
+            _apple2.stop();
+        }
+        document.querySelector('#online-modal .online-host')!.textContent = host;
+        let allowed = false;
+        document.querySelector<HTMLButtonElement>('#online-allow')!.onclick = () => {
+            allowed = true;
+            MicroModal.close('online-modal');
+        };
+        MicroModal.show('online-modal', {
+            onClose: () => {
+                if (wasRunning) {
+                    _apple2.run();
+                }
+                syncPauseButtons();
+                resolve(allowed);
+            },
+        });
+    });
 }
 
 /********************************************************************
@@ -671,10 +697,9 @@ function updateSoundButton(on: boolean) {
 function dumpDisk(_driveNo: DriveNumber) {
     const wind = window.open('', '_blank')!;
     wind.document.title = driveLights.label(_driveNo);
-    wind.document.write('<pre>');
-    wind.document.write(_disk2.getJSON(_driveNo, true));
-    wind.document.write('</pre>');
-    wind.document.close();
+    const pre = wind.document.createElement('pre');
+    pre.textContent = _disk2.getJSON(_driveNo, true);
+    wind.document.body.append(pre);
 }
 
 export function reset() {
@@ -755,7 +780,7 @@ function updateLocalStorage() {
     const contentDiv = document.querySelector<HTMLDivElement>(
         '#manage-modal-content'
     )!;
-    contentDiv.innerHTML = '';
+    contentDiv.replaceChildren();
 
     names.forEach(function (name) {
         cat.push({
@@ -763,12 +788,17 @@ function updateLocalStorage() {
             name: name,
             filename: 'local:' + name,
         });
-        contentDiv.innerHTML =
-            '<span class="local_save">' +
-            name +
-            ' <a href="#" onclick="Apple2.doDelete(\'' +
-            name +
-            '\')">Delete</a><br /></span>';
+        const row = document.createElement('span');
+        row.className = 'local_save';
+        const remove = document.createElement('a');
+        remove.href = '#';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', (event) => {
+            event.preventDefault();
+            doDelete(name);
+        });
+        row.append(name + ' ', remove, document.createElement('br'));
+        contentDiv.append(row);
     });
     cat.push({
         category: 'Local Saves',
@@ -1218,6 +1248,9 @@ export function initUI(
     keyboardLayout: string
 ) {
     window.addEventListener('load', () => {
+        if (document.getElementById('online-modal')) {
+            setOnlinePrompt(askOnline);
+        }
         onLoaded(apple2, disk2, massStorage, printer, e, keyboardLayout);
     });
 }

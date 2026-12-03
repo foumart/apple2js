@@ -180,11 +180,48 @@ export function fetchTarget(url: string): string {
     return `uthernet-fetch.php?url=${encodeURIComponent(url)}`;
 }
 
+type OnlinePrompt = (host: string) => Promise<boolean>;
+
+let onlinePrompt: OnlinePrompt | null = null;
+let onlineAnswer: Promise<boolean> | null = null;
+
+/**
+ * Asked once per page, before a program's first DNS lookup or web request.
+ * A disk opened from a link could otherwise reach the internet unseen.
+ */
+export function setOnlinePrompt(prompt: OnlinePrompt) {
+    onlinePrompt = prompt;
+}
+
+function mayGoOnline(host: string): Promise<boolean> {
+    if (!onlinePrompt) {
+        return Promise.resolve(true);
+    }
+    if (!onlineAnswer) {
+        onlineAnswer = onlinePrompt(host).catch(() => false);
+    }
+    return onlineAnswer;
+}
+
+function hostOf(url: string): string {
+    try {
+        return new URL(url).host;
+    } catch {
+        return url;
+    }
+}
+
 /**
  * Plain HTTP is what the Apple sends. When that host answers only on
  * HTTPS, load the secure URL and still hand the Apple a plain response.
  */
 async function loadUrl(url: string): Promise<Response> {
+    if (!(await mayGoOnline(hostOf(url)))) {
+        return new Response('internet access was not allowed', {
+            status: 403,
+            headers: { 'content-type': 'text/plain' },
+        });
+    }
     const mode = getUthernetPrefs().web;
     let target = url;
     if (mode === 'https' && target.startsWith('http://')) {
@@ -324,6 +361,9 @@ async function readJson(
 }
 
 async function resolveName(name: string): Promise<string | null> {
+    if (!(await mayGoOnline(name))) {
+        return null;
+    }
     try {
         const response = await callScript(
             `uthernet-dns.php?name=${encodeURIComponent(name)}`

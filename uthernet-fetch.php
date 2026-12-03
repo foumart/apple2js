@@ -3,7 +3,8 @@
  * Loads a public HTTP or HTTPS URL for the emulated Uthernet II.
  * The Apple asks for a TCP connection. The browser cannot open one, and it
  * cannot read most other websites, so this script fetches the URL and
- * returns the body. Private and loopback addresses are refused.
+ * returns the body. Private and loopback addresses are refused, and so is
+ * this server itself (see uthernet_own_target).
  *
  * The body is always sent as application/octet-stream and the site's own
  * type goes in X-Uthernet-Type. Passing an HTML page through as text/html
@@ -57,6 +58,7 @@ function load_public_url($url)
                 return $now > UTHERNET_MAX_BYTES ? 1 : 0;
             },
             CURLOPT_USERAGENT => 'apple2js-uthernet',
+            CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
             CURLOPT_RESOLVE => array($pin['resolve']),
         ));
         $raw = curl_exec($ch);
@@ -66,7 +68,11 @@ function load_public_url($url)
         }
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $headerLen = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+        $usedIp = curl_getinfo($ch, CURLINFO_PRIMARY_IP);
         curl_close($ch);
+        if ($usedIp !== $pin['ip']) {
+            return null;
+        }
         $headers = substr($raw, 0, $headerLen);
         $data = substr($raw, $headerLen);
         if ($status >= 300 && $status < 400 && preg_match('/^Location:\s*(\S+)/mi', $headers, $match)) {
@@ -102,16 +108,19 @@ function public_endpoint($url)
     if ($port !== 80 && $port !== 443) {
         return null;
     }
+    if (uthernet_own_target($host)) {
+        return null;
+    }
     $names = @gethostbynamel($host);
     if (!$names) {
         return null;
     }
     foreach ($names as $ip) {
-        if (!uthernet_public_ip($ip)) {
+        if (!uthernet_public_ip($ip) || uthernet_own_target($host, $ip)) {
             return null;
         }
     }
-    return array('resolve' => $host . ':' . $port . ':' . $names[0]);
+    return array('resolve' => $host . ':' . $port . ':' . $names[0], 'ip' => $names[0]);
 }
 
 function resolve_redirect($base, $location)

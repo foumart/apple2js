@@ -163,6 +163,70 @@ describe('Uthernet II', () => {
             global.fetch = previous;
         }
     });
+
+    it('asks once before going online and answers 403 when blocked', async () => {
+        const fetchMock = jest.fn(async () => scriptReply('STAGE'));
+        const previous = global.fetch;
+        global.fetch = fetchMock as typeof fetch;
+
+        try {
+            jest.resetModules();
+            const { default: Card, setOnlinePrompt } = await import(
+                '../../../js/cards/uthernet2'
+            );
+            const prompt = jest.fn(async () => false);
+            setOnlinePrompt(prompt);
+            const card = new Card();
+            card.ioSwitch(MODE, 0x13);
+            writeByte(card, 0x001a, 0x0a);
+            writeByte(card, 0x001b, 0x0a);
+
+            const host = 'a2.foumartgames.com';
+            const request =
+                'GET /gridlock/get.php?hash=abc HTTP/1.0\r\n' +
+                `Host: ${host}\r\n\r\n`;
+            for (let attempt = 0; attempt < 2; attempt++) {
+                writeByte(card, 0x0500, 0x29);
+                writeByte(card, 0x052a, host.length);
+                setAddr(card, 0x052b);
+                for (let i = 0; i < host.length; i++) {
+                    card.ioSwitch(DATA, host.charCodeAt(i));
+                }
+                writeByte(card, 0x0510, 0x00);
+                writeByte(card, 0x0511, 80);
+                writeByte(card, 0x0501, 0x01);
+                writeByte(card, 0x0501, 0x04);
+                setAddr(card, 0x5000);
+                for (let i = 0; i < request.length; i++) {
+                    card.ioSwitch(DATA, request.charCodeAt(i));
+                }
+                writeWord(card, 0x0524, request.length);
+                writeByte(card, 0x0501, 0x20);
+
+                await new Promise((resolve) => setTimeout(resolve, 0));
+
+                const received = readWord(card, 0x0526);
+                setAddr(card, 0x7000);
+                let text = '';
+                for (let i = 0; i < received; i++) {
+                    text += String.fromCharCode(card.ioSwitch(DATA) ?? 0);
+                }
+                expect(text.startsWith('HTTP/1.0 403')).toBe(true);
+                writeByte(card, 0x0501, 0x10);
+            }
+
+            expect(prompt).toHaveBeenCalledTimes(1);
+            expect(prompt).toHaveBeenCalledWith(host);
+            const calls = (fetchMock as jest.Mock).mock.calls.map((args) =>
+                String(args[0])
+            );
+            expect(calls.some((url) => url.includes('uthernet-fetch.php'))).toBe(
+                false
+            );
+        } finally {
+            global.fetch = previous;
+        }
+    });
 });
 
 function writeWord(card: Uthernet2, addr: number, value: number) {

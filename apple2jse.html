@@ -378,6 +378,28 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
     </div>
   </div>
 
+  <div class="modal" id="online-modal" aria-hidden="true">
+    <div class="modal__overlay" tabindex="-1" data-micromodal-close>
+      <div class="modal__container" role="dialog" aria-modal="true" aria-labelledby="online-modal-title">
+        <header class="modal__header">
+          <span class="modal__title" id="online-modal-title">
+              Internet Access
+          </span>
+          <button class="modal__close" aria-label="Close modal" data-micromodal-close>
+          </button>
+        </header>
+        <main class="modal__content" id="online-modal-content">
+          <p>The running program wants to use the Uthernet II card to reach <b class="online-host"></b>.</p>
+          <p>Allow internet access until this page is closed?</p>
+        </main>
+        <footer class="modal__footer">
+          <button class="modal__btn" data-micromodal-close aria-label="Block internet access">Block</button>
+          <button class="modal__btn" id="online-allow" aria-label="Allow internet access">Allow</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
   <svg width="0" height="0" xmlns="http://www.w3.org/2000/svg">
     <filter id="green">
       <feColorMatrix
