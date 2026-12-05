@@ -659,7 +659,7 @@ function setKeyboardVisible(visible: boolean) {
     if (btn) {
         btn.title = label;
     }
-    const optionsBtn = document.getElementById('options-keyboard-toggle');
+    const optionsBtn = document.getElementById('options-keyboard-main');
     if (optionsBtn) {
         optionsBtn.title = label;
         optionsBtn.setAttribute('aria-pressed', String(visible));

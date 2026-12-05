@@ -1227,10 +1227,10 @@ body.embedded-page.apple2e #display {
 #options-modal .options-keyboard-toggle {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex: 0 0 auto;
     margin: 0;
-    padding: 4px 6px;
+    padding: 4px 4px 4px 6px;
     border: 2px solid #44cc44cc;
     border-top-color: #77ff77cc;
     border-left-color: #77ff77cc;
@@ -1241,18 +1241,35 @@ body.embedded-page.apple2e #display {
     font-size: 8px;
     letter-spacing: -0.5px;
     line-height: 1;
-    cursor: pointer;
-    box-shadow: none;
     white-space: nowrap;
 }
 
-#options-modal .options-keyboard-toggle:hover,
-#options-modal .options-keyboard-toggle:active {
-    background: #001400;
+#options-modal .options-keyboard-toggle--hidden {
+    display: none;
+}
+
+#options-modal .options-keyboard-main {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+#options-modal .options-keyboard-main:hover,
+#options-modal .options-keyboard-main:active {
+    background: transparent;
+    border: none;
     color: #2aff3c;
-    border-color: #55ee55dd;
-    border-top-color: #88ff88ee;
-    border-left-color: #88ff88ee;
 }
 
 body.keyboard-visible #options-modal .options-keyboard-toggle {

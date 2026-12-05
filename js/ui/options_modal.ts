@@ -787,6 +787,12 @@ export class OptionsModal {
                 return;
             }
             evt.stopPropagation();
+            if (closeBtn.classList.contains('options-keyboard-close')) {
+                document
+                    .getElementById('options-keyboard-toggle')
+                    ?.classList.add('options-keyboard-toggle--hidden');
+                return;
+            }
             const panel = closeBtn.closest('.options-panel') as HTMLElement | null;
             if (panel) {
                 this.closePanel(panel);
@@ -804,6 +810,9 @@ export class OptionsModal {
         }
 
         this.resetPanelLayout();
+        document
+            .getElementById('options-keyboard-toggle')
+            ?.classList.remove('options-keyboard-toggle--hidden');
         this.setupPanelInteractions();
 
         for (const panel of Object.values(panels)) {
