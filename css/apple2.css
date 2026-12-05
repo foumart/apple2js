@@ -1211,6 +1211,54 @@ body.embedded-page.apple2e #display {
     touch-action: none;
 }
 
+/* Keeps the keyboard shortcut at the bottom-left of the Emulator panel, however tall it is. */
+#options-modal .options-emulator-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 6px;
+    pointer-events: none;
+}
+
+#options-modal .options-emulator-row > * {
+    pointer-events: auto;
+}
+
+#options-modal .options-keyboard-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 4px 6px;
+    border: 2px solid #44cc44cc;
+    border-top-color: #77ff77cc;
+    border-left-color: #77ff77cc;
+    border-radius: 8px;
+    background: #001400;
+    color: #0f0;
+    font-family: 'PrintChar', sans-serif;
+    font-size: 8px;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+    white-space: nowrap;
+}
+
+#options-modal .options-keyboard-toggle:hover,
+#options-modal .options-keyboard-toggle:active {
+    background: #001400;
+    color: #2aff3c;
+    border-color: #55ee55dd;
+    border-top-color: #88ff88ee;
+    border-left-color: #88ff88ee;
+}
+
+body.keyboard-visible #options-modal .options-keyboard-toggle {
+    color: #2aff3c;
+}
+
 #options-modal .options-panel-drag-handle:active {
     cursor: grabbing;
 }

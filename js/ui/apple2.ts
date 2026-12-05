@@ -654,9 +654,15 @@ function notifyEmbedHostKeyboard(visible: boolean) {
 function setKeyboardVisible(visible: boolean) {
     keyboardVisible = visible;
     document.body.classList.toggle('keyboard-visible', visible);
+    const label = visible ? 'Hide Keyboard' : 'Show Keyboard';
     const btn = document.getElementById('toggle-keyboard');
     if (btn) {
-        btn.title = visible ? 'Hide Keyboard' : 'Show Keyboard';
+        btn.title = label;
+    }
+    const optionsBtn = document.getElementById('options-keyboard-toggle');
+    if (optionsBtn) {
+        optionsBtn.title = label;
+        optionsBtn.setAttribute('aria-pressed', String(visible));
     }
     notifyEmbedHostKeyboard(visible);
     requestAnimationFrame(() => {

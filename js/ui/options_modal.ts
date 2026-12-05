@@ -429,7 +429,8 @@ export class OptionsModal {
             panel.classList.remove('options-panel--minimized');
         }
         const title =
-            panel.querySelector('.options-panel-title')?.textContent ?? '';
+            panel.querySelector('.options-panel-drag-handle .options-panel-title')
+                ?.textContent ?? '';
         const expandLabel = `Expand ${title} panel`;
         const minimizeLabel = `Minimize ${title} panel`;
         const btn = panel.querySelector<HTMLButtonElement>(
@@ -484,8 +485,16 @@ export class OptionsModal {
             this.clearPanelInlineLayout(panel);
             delete panel.dataset.floating;
             // Re-appending in PANEL_ORDER restores the docked stacking order.
+            // The Emulator panel lives in a row with the keyboard shortcut,
+            // so the row, not the panel, is what the dock stacks.
             if (dock) {
-                dock.appendChild(panel);
+                const row = document.getElementById('options-emulator-row');
+                if (id === 'system' && row) {
+                    row.appendChild(panel);
+                    dock.appendChild(row);
+                } else {
+                    dock.appendChild(panel);
+                }
             }
             this.setPanelMinimized(panel, true);
         }
@@ -517,15 +526,25 @@ export class OptionsModal {
         let before: HTMLElement | null = null;
         for (let i = idx + 1; i < PANEL_ORDER.length; i++) {
             const sibling = this.getPanelElement(PANEL_ORDER[i]);
-            if (sibling && sibling.parentElement === dock) {
-                before = sibling;
+            const anchor =
+                sibling?.parentElement?.id === 'options-emulator-row'
+                    ? sibling.parentElement
+                    : sibling;
+            if (anchor && anchor.parentElement === dock) {
+                before = anchor;
                 break;
             }
         }
         panel.classList.remove('options-panel--floating');
         delete panel.dataset.floating;
         this.clearPanelInlineLayout(panel);
-        dock.insertBefore(panel, before);
+        const row = document.getElementById('options-emulator-row');
+        if (id === 'system' && row) {
+            row.appendChild(panel);
+            dock.insertBefore(row, before);
+        } else {
+            dock.insertBefore(panel, before);
+        }
 
         // Now that it is docked again, re-enforce the accordion: if it came
         // back expanded, minimize the other docked panels.

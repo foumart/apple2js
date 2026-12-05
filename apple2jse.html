@@ -117,6 +117,11 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
             </div>
             <div class="options-panel-body"></div>
           </div>
+          <div class="options-emulator-row" id="options-emulator-row">
+            <button type="button" class="options-keyboard-toggle" id="options-keyboard-toggle" onclick="Apple2.toggleKeyboard()" title="Show Keyboard" aria-pressed="false">
+              <svg class="options-panel-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="3" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3.5 6h1.2M6.2 6h1.2M8.8 6h1.2M11.4 6h1.2M3.5 8.3h1.2M6.2 8.3h1.2M8.8 8.3h1.2M11.4 8.3h1.2M4.2 10.6h7.6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+              <span class="options-panel-title">KEYBOARD</span>
+            </button>
           <div class="options-panel options-panel--system" id="options-panel-system">
             <div class="options-panel-chrome">
               <div class="options-panel-drag-handle">
@@ -130,6 +135,7 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
               </div>
             </div>
             <div class="options-panel-body"></div>
+          </div>
           </div>
         </div>
         <div class="options-top-right">
@@ -411,6 +417,6 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
       />
       </filter>
   </svg>
-  <script src="dist/main2e.bundle.js"></script>
+  <script src="dist/main2e.bundle.js?v=20261205"></script>
 </body>
 </html>
