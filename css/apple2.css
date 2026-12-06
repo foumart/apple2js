@@ -1230,7 +1230,7 @@ body.embedded-page.apple2e #display {
     max-width: none;
 }
 
-#options-modal .options-panel--keyboard:not(.options-panel--minimized) {
+#options-modal .options-panel--keyboard:not(.options-panel--minimized):not(.options-panel--floating) {
     display: flex;
     max-width: none;
     height: auto !important;
@@ -1242,6 +1242,62 @@ body.embedded-page.apple2e #display {
     min-height: 0;
     padding: 6px;
     overflow: hidden;
+}
+
+#options-modal .options-panel--keyboard.options-panel--floating:not(.options-panel--minimized) {
+    display: flex;
+}
+
+#options-modal .options-panel--keyboard.options-panel--floating:not(.options-panel--minimized) .options-panel-body {
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+#options-keyboard.is-sized {
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+#options-keyboard.is-sized .row {
+    flex: 0 0 auto;
+    width: 100%;
+    justify-content: center;
+}
+
+#options-keyboard.is-sized .key::before {
+    display: none;
+}
+
+#options-keyboard.is-sized .key span {
+    font-size: calc(var(--key-unit) * 0.42);
+}
+
+#options-keyboard.is-sized .key div > span:first-child:not(:last-child) {
+    font-size: calc(var(--key-unit) * 0.28);
+}
+
+#options-modal .options-keyboard-resize {
+    display: none;
+}
+
+#options-modal .options-panel--keyboard.options-panel--floating:not(.options-panel--minimized) .options-keyboard-resize {
+    display: block;
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    z-index: 3;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+    background:
+        linear-gradient(135deg, transparent 50%, #0f0 50%, #0f0 62%, transparent 62%, transparent 72%, #0f0 72%);
+    touch-action: none;
+}
+
+#options-modal .options-keyboard-outside[aria-pressed='true'] {
+    color: #2aff3c;
+    background: #001400;
 }
 
 #options-keyboard {
@@ -1484,7 +1540,8 @@ body.embedded-page.apple2e #display {
 }
 
 #options-modal .options-panel-minimize,
-#options-modal .options-panel-close {
+#options-modal .options-panel-close,
+#options-modal .options-keyboard-outside {
     width: 16px;
     height: 16px;
     padding: 0;
@@ -1501,7 +1558,8 @@ body.embedded-page.apple2e #display {
 }
 
 #options-modal .options-panel-minimize:hover,
-#options-modal .options-panel-close:hover {
+#options-modal .options-panel-close:hover,
+#options-modal .options-keyboard-outside:hover {
     color: #2aff3c;
     /*box-shadow: 0 0 4px rgba(0, 255, 0, 0.25);*/
 }
@@ -1647,8 +1705,8 @@ body.embedded-page.apple2e #display {
     z-index: 2;
     right: auto !important;
     bottom: auto !important;
-    height: auto !important;
-    max-height: calc(100% - 8px) !important;
+    height: auto;
+    max-height: calc(100% - 8px);
 }
 
 /*#options-modal .options-section + .options-section {

@@ -659,6 +659,13 @@ function setKeyboardVisible(visible: boolean) {
     if (btn) {
         btn.title = label;
     }
+    const outsideBtn = document.getElementById('options-keyboard-outside');
+    if (outsideBtn) {
+        outsideBtn.title = visible
+            ? 'Hide keyboard outside the screen'
+            : 'Keyboard outside the screen';
+        outsideBtn.setAttribute('aria-pressed', String(visible));
+    }
     notifyEmbedHostKeyboard(visible);
     requestAnimationFrame(() => {
         window.dispatchEvent(new Event('resize'));

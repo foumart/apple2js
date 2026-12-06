@@ -46,7 +46,7 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
 <link rel="apple-touch-icon" href="img/webapp-iphone.png" />
 <link rel="apple-touch-icon" size="72x72" href="img/webapp-ipad.png" />
 <link rel="shortcut icon" href="img/logoicon.png" />
-<link rel="stylesheet" type="text/css" href="css/apple2.css?v=20261206e" />
+<link rel="stylesheet" type="text/css" href="css/apple2.css?v=20261206g" />
 
 <!-- Disk Index -->
 <script type="text/javascript" src="json/disks/index.js"></script>
@@ -126,6 +126,7 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
                 </div>
                 <button type="button" class="options-panel-toggle" aria-expanded="false" aria-label="Expand Keyboard panel"></button>
                 <div class="options-panel-actions">
+                  <button type="button" class="options-keyboard-outside" id="options-keyboard-outside" onclick="Apple2.toggleKeyboard()" title="Keyboard outside the screen" aria-pressed="false" aria-label="Keyboard outside the screen">✓</button>
                   <button type="button" class="options-panel-minimize" aria-expanded="false" aria-label="Expand Keyboard panel">+</button>
                   <button type="button" class="options-panel-close" aria-label="Close Keyboard panel">×</button>
                 </div>
@@ -133,6 +134,7 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
               <div class="options-panel-body">
                 <div id="options-keyboard"></div>
               </div>
+              <div class="options-keyboard-resize" title="Resize keyboard"></div>
             </div>
           <div class="options-panel options-panel--system" id="options-panel-system">
             <div class="options-panel-chrome">
@@ -429,6 +431,6 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
       />
       </filter>
   </svg>
-  <script src="dist/main2e.bundle.js?v=20261206f"></script>
+  <script src="dist/main2e.bundle.js?v=20261206g"></script>
 </body>
 </html>

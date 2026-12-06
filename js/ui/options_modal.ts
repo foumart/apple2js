@@ -68,6 +68,13 @@ type DragState = {
 
 export class OptionsModal {
     private dragState: DragState | null = null;
+    private resizeState: {
+        pointerId: number;
+        startX: number;
+        startY: number;
+        width: number;
+        height: number;
+    } | null = null;
     private interactionsReady = false;
 
     constructor(private options: Options) {
@@ -573,6 +580,8 @@ export class OptionsModal {
         panel.style.boxSizing = '';
         panel.classList.remove('options-panel--floating');
         delete panel.dataset.floating;
+        delete panel.dataset.keyboardSized;
+        this.clearKeyboardSize(panel);
     }
 
     /**
@@ -603,6 +612,8 @@ export class OptionsModal {
         panel.style.minWidth = '0';
         panel.style.right = 'auto';
         panel.style.zIndex = '2';
+        delete panel.dataset.keyboardSized;
+        this.clearKeyboardSize(panel);
     }
 
     private collapseKeyboardPanel() {
@@ -632,10 +643,129 @@ export class OptionsModal {
             return;
         }
         if (this.isFloating(panel)) {
+            if (!panel.classList.contains('options-panel--minimized')) {
+                if (!panel.dataset.keyboardSized) {
+                    panel.style.width = '360px';
+                    panel.style.height = '210px';
+                    panel.style.maxWidth = 'none';
+                    panel.dataset.keyboardSized = '1';
+                }
+                this.fitKeyboardKeys(panel);
+            }
             return;
         }
         this.expandKeyboardPanel(panel);
     }
+
+    /** Drops the explicit key size used while the keyboard is floating. */
+    private clearKeyboardSize(panel: HTMLElement) {
+        const board = panel.querySelector<HTMLElement>('#options-keyboard');
+        if (!board) {
+            return;
+        }
+        board.classList.remove('is-sized');
+        board.style.removeProperty('--key-unit');
+        board.querySelectorAll<HTMLElement>('.key').forEach((key) => {
+            key.style.flex = '';
+            key.style.width = '';
+            key.style.height = '';
+        });
+    }
+
+    /**
+     * Sizes every key to a square that fits the floating panel.
+     * Wider keys keep their relative width.
+     */
+    private fitKeyboardKeys(panel: HTMLElement) {
+        const board = panel.querySelector<HTMLElement>('#options-keyboard');
+        const body = panel.querySelector<HTMLElement>('.options-panel-body');
+        if (!board || !body) {
+            return;
+        }
+        board.classList.add('is-sized');
+        const rows = [...board.querySelectorAll<HTMLElement>('.row')];
+        if (!rows.length) {
+            return;
+        }
+        const bodyStyle = getComputedStyle(body);
+        const availW =
+            body.clientWidth -
+            parseFloat(bodyStyle.paddingLeft) -
+            parseFloat(bodyStyle.paddingRight);
+        const availH =
+            body.clientHeight -
+            parseFloat(bodyStyle.paddingTop) -
+            parseFloat(bodyStyle.paddingBottom);
+        let widest = { units: 1, gaps: 0 };
+        rows.forEach((row) => {
+            const keys = [...row.querySelectorAll<HTMLElement>('.key')];
+            let units = 0;
+            keys.forEach((key) => {
+                if (!key.dataset.grow) {
+                    const grow = parseFloat(getComputedStyle(key).flexGrow);
+                    key.dataset.grow = String(
+                        Number.isFinite(grow) && grow > 0 ? grow : 1
+                    );
+                }
+                units += parseFloat(key.dataset.grow);
+            });
+            if (units > widest.units) {
+                widest = { units, gaps: Math.max(0, keys.length - 1) };
+            }
+        });
+        const unitW = (availW - widest.gaps * 3) / widest.units;
+        const unitH = (availH - (rows.length - 1) * 4) / rows.length;
+        const unit = Math.max(14, Math.min(unitW, unitH));
+        board.style.setProperty('--key-unit', `${unit}px`);
+        rows.forEach((row) => {
+            row.querySelectorAll<HTMLElement>('.key').forEach((key) => {
+                const grow = parseFloat(key.dataset.grow || '1');
+                const wide = unit * grow;
+                key.style.flex = `0 0 ${wide}px`;
+                key.style.width = `${wide}px`;
+                key.style.height = `${unit}px`;
+            });
+        });
+    }
+
+    private onKeyboardResizeMove = (evt: PointerEvent) => {
+        const resize = this.resizeState;
+        const panel = document.getElementById('options-panel-keyboard');
+        const modal = this.getModal();
+        if (!resize || !panel || !modal || evt.pointerId !== resize.pointerId) {
+            return;
+        }
+        const scale = this.getScaleFactor();
+        const width = Math.max(
+            220,
+            Math.min(
+                resize.width + (evt.clientX - resize.startX) / scale,
+                modal.clientWidth - 8
+            )
+        );
+        const height = Math.max(
+            150,
+            Math.min(
+                resize.height + (evt.clientY - resize.startY) / scale,
+                modal.clientHeight - 8
+            )
+        );
+        panel.style.width = `${width}px`;
+        panel.style.height = `${height}px`;
+        panel.style.maxWidth = 'none';
+        panel.dataset.keyboardSized = '1';
+        this.fitKeyboardKeys(panel);
+    };
+
+    private onKeyboardResizeUp = (evt: PointerEvent) => {
+        if (!this.resizeState || evt.pointerId !== this.resizeState.pointerId) {
+            return;
+        }
+        document.removeEventListener('pointermove', this.onKeyboardResizeMove);
+        document.removeEventListener('pointerup', this.onKeyboardResizeUp);
+        document.removeEventListener('pointercancel', this.onKeyboardResizeUp);
+        this.resizeState = null;
+    };
 
     /** Width shared by the collapsed tabs, measured before a drag changes one. */
     private shortTabWidth(except?: HTMLElement): number {
@@ -907,6 +1037,26 @@ export class OptionsModal {
 
         modal.addEventListener('pointerdown', (evt) => {
             const target = evt.target as HTMLElement;
+            const resizeHandle = target.closest('.options-keyboard-resize');
+            if (resizeHandle) {
+                const panel = document.getElementById('options-panel-keyboard');
+                if (!panel || panel.classList.contains('options-panel--minimized')) {
+                    return;
+                }
+                evt.preventDefault();
+                evt.stopPropagation();
+                this.resizeState = {
+                    pointerId: evt.pointerId,
+                    startX: evt.clientX,
+                    startY: evt.clientY,
+                    width: panel.offsetWidth,
+                    height: panel.offsetHeight,
+                };
+                document.addEventListener('pointermove', this.onKeyboardResizeMove);
+                document.addEventListener('pointerup', this.onKeyboardResizeUp);
+                document.addEventListener('pointercancel', this.onKeyboardResizeUp);
+                return;
+            }
             if (
                 target.closest('.options-panel-close') ||
                 target.closest('.options-panel-minimize') ||
