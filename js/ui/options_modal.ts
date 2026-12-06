@@ -52,8 +52,8 @@ const PANEL_ORDER: OptionsPanelId[] = [
 // Pixels the pointer must travel before a docked panel pops out for dragging.
 const DRAG_THRESHOLD = 4;
 
-// Size of the bottom-right hit zone (CSS px) where a dropped panel re-docks.
-const REDOCK_ZONE = 240;
+// CSS pixels from the right or bottom edge that snap a panel back to the dock.
+const REDOCK_ZONE = 72;
 
 type DragState = {
     panel: HTMLElement;
@@ -63,6 +63,7 @@ type DragState = {
     startX: number;
     startY: number;
     started: boolean;
+    wasMinimized: boolean;
 };
 
 export class OptionsModal {
@@ -422,7 +423,11 @@ export class OptionsModal {
         return Number.isFinite(scale) && scale > 0 ? scale : 1;
     }
 
-    private setPanelMinimized(panel: HTMLElement, minimized: boolean) {
+    private setPanelMinimized(
+        panel: HTMLElement,
+        minimized: boolean,
+        layout = true
+    ) {
         if (minimized) {
             panel.classList.add('options-panel--minimized');
         } else {
@@ -454,6 +459,53 @@ export class OptionsModal {
             );
             toggleBtn.setAttribute('aria-expanded', String(!minimized));
         }
+        if (layout) {
+            this.syncMinimizedPanelWidths();
+            this.layoutKeyboardPanel();
+        }
+    }
+
+    /**
+     * Collapsed dock tabs share one width: the widest of their own headers.
+     * The open tab keeps the full panel width.
+     */
+    private syncMinimizedPanelWidths() {
+        const minimized: HTMLElement[] = [];
+        for (const id of PANEL_ORDER) {
+            const panel = this.getPanelElement(id);
+            if (
+                !panel ||
+                panel.classList.contains('options-panel--hidden') ||
+                this.isFloating(panel)
+            ) {
+                continue;
+            }
+            panel.style.width = '';
+            if (panel.classList.contains('options-panel--minimized')) {
+                minimized.push(panel);
+            }
+        }
+        const keyboard = document.getElementById('options-panel-keyboard');
+        if (
+            keyboard &&
+            !keyboard.classList.contains('options-panel--hidden') &&
+            keyboard.classList.contains('options-panel--minimized') &&
+            keyboard.parentElement?.id === 'options-emulator-row'
+        ) {
+            keyboard.style.width = '';
+            minimized.push(keyboard);
+        }
+        let max = 0;
+        for (const panel of minimized) {
+            max = Math.max(max, panel.offsetWidth);
+        }
+        if (max <= 0) {
+            return;
+        }
+        const width = `${max}px`;
+        for (const panel of minimized) {
+            panel.style.width = width;
+        }
     }
 
     private clearPanelInlineLayout(panel: HTMLElement) {
@@ -472,6 +524,7 @@ export class OptionsModal {
      * state, and leaves them all minimized.
      */
     private resetPanelLayout() {
+        this.collapseKeyboardPanel();
         const dock = this.getDock();
         for (const id of PANEL_ORDER) {
             const panel = this.getPanelElement(id);
@@ -500,19 +553,128 @@ export class OptionsModal {
         }
     }
 
-    /** Pops a docked panel out into a free-floating, draggable element. */
-    private undock(panel: HTMLElement) {
+    /** Collapsed keyboard tab sits in the row beside Emulator. */
+    private dockKeyboardPanel(panel: HTMLElement) {
+        const row = document.getElementById('options-emulator-row');
+        const system = document.getElementById('options-panel-system');
+        if (row && panel.parentElement !== row) {
+            row.insertBefore(panel, system);
+        }
+        panel.style.position = '';
+        panel.style.left = '';
+        panel.style.top = '';
+        panel.style.width = '';
+        panel.style.height = '';
+        panel.style.maxWidth = '';
+        panel.style.minWidth = '';
+        panel.style.right = '';
+        panel.style.bottom = '';
+        panel.style.zIndex = '';
+        panel.style.boxSizing = '';
+        panel.classList.remove('options-panel--floating');
+        delete panel.dataset.floating;
+    }
+
+    /**
+     * Expanded keyboard covers the screen to the left of the settings column.
+     */
+    private expandKeyboardPanel(panel: HTMLElement) {
         const modal = this.getModal();
-        if (!modal || this.isFloating(panel)) {
+        const dock = this.getDock();
+        if (!modal || !dock) {
             return;
         }
-        this.anchorPanelForDrag(panel);
-        panel.style.width = '200px';
-        panel.style.maxWidth = '200px';
+        if (panel.parentElement !== modal) {
+            modal.appendChild(panel);
+        }
+        panel.classList.remove('options-panel--floating');
+        delete panel.dataset.floating;
+        const margin = 4;
+        const gap = 6;
+        const width = Math.max(160, dock.offsetLeft - margin - gap);
+        panel.style.position = 'absolute';
         panel.style.boxSizing = 'border-box';
-        // Reparent to the modal root so absolute coords are stable while the
-        // dock reflows around the removed panel.
-        modal.appendChild(panel);
+        panel.style.left = `${margin}px`;
+        panel.style.top = 'auto';
+        panel.style.bottom = `${margin}px`;
+        panel.style.width = `${width}px`;
+        panel.style.height = 'auto';
+        panel.style.maxWidth = 'none';
+        panel.style.minWidth = '0';
+        panel.style.right = 'auto';
+        panel.style.zIndex = '2';
+    }
+
+    private collapseKeyboardPanel() {
+        const panel = document.getElementById('options-panel-keyboard');
+        if (!panel) {
+            return;
+        }
+        panel.classList.remove(
+            'options-panel--hidden',
+            'options-panel--floating'
+        );
+        this.setPanelMinimized(panel, true);
+    }
+
+    private layoutKeyboardPanel() {
+        const panel = document.getElementById('options-panel-keyboard');
+        if (!panel || panel.classList.contains('options-panel--hidden')) {
+            return;
+        }
+        if (panel.classList.contains('options-panel--minimized')) {
+            panel.classList.remove('options-panel--floating');
+            delete panel.dataset.floating;
+            if (panel.parentElement?.id !== 'options-emulator-row') {
+                this.dockKeyboardPanel(panel);
+                this.syncMinimizedPanelWidths();
+            }
+            return;
+        }
+        if (this.isFloating(panel)) {
+            return;
+        }
+        this.expandKeyboardPanel(panel);
+    }
+
+    /** Width shared by the collapsed tabs, measured before a drag changes one. */
+    private shortTabWidth(except?: HTMLElement): number {
+        const tabs = document.querySelectorAll<HTMLElement>(
+            '#options-dock .options-panel--minimized'
+        );
+        for (const tab of tabs) {
+            if (tab !== except && tab.offsetWidth > 0) {
+                return tab.offsetWidth;
+            }
+        }
+        if (
+            except?.classList.contains('options-panel--minimized') &&
+            except.offsetWidth > 0
+        ) {
+            return except.offsetWidth;
+        }
+        return 132;
+    }
+
+    /** Pops a panel out and collapses it to a short tab for the drag. */
+    private beginPanelDrag(panel: HTMLElement) {
+        const modal = this.getModal();
+        if (!modal || !this.dragState) {
+            return;
+        }
+        this.dragState.wasMinimized = panel.classList.contains(
+            'options-panel--minimized'
+        );
+        const width = this.shortTabWidth(panel);
+        this.anchorPanelForDrag(panel);
+        if (panel.parentElement !== modal) {
+            modal.appendChild(panel);
+        }
+        this.setPanelMinimized(panel, true, false);
+        panel.style.width = `${width}px`;
+        panel.style.maxWidth = `${width}px`;
+        panel.style.height = 'auto';
+        panel.style.boxSizing = 'border-box';
     }
 
     /** Returns a floating panel to its canonical slot in the dock. */
@@ -550,10 +712,12 @@ export class OptionsModal {
         // back expanded, minimize the other docked panels.
         if (!panel.classList.contains('options-panel--minimized')) {
             this.expandPanel(panel);
+        } else {
+            this.syncMinimizedPanelWidths();
         }
     }
 
-    /** True when the panel currently overlaps the bottom-right re-dock zone. */
+    /** True when the panel is near the right edge or the bottom edge. */
     private isOverDock(panel: HTMLElement): boolean {
         const modal = this.getModal();
         if (!modal) {
@@ -562,11 +726,10 @@ export class OptionsModal {
         const rect = panel.getBoundingClientRect();
         const modalRect = modal.getBoundingClientRect();
         const scale = this.getScaleFactor();
-        const zone = REDOCK_ZONE * scale;
-        return (
-            rect.right > modalRect.right - zone &&
-            rect.bottom > modalRect.bottom - zone
-        );
+        const edge = REDOCK_ZONE * scale;
+        const nearRight = rect.right > modalRect.right - edge;
+        const nearBottom = rect.bottom > modalRect.bottom - edge;
+        return nearRight || nearBottom;
     }
 
     private anchorPanelForDrag(panel: HTMLElement) {
@@ -655,7 +818,7 @@ export class OptionsModal {
             }
             drag.started = true;
             // First real movement pops a docked panel out into the modal.
-            this.undock(drag.panel);
+            this.beginPanelDrag(drag.panel);
         }
         evt.preventDefault();
         this.movePanel(drag.panel, evt.clientX, evt.clientY);
@@ -669,12 +832,21 @@ export class OptionsModal {
         document.removeEventListener('pointermove', this.onPointerMove);
         document.removeEventListener('pointerup', this.onPointerUp);
         document.removeEventListener('pointercancel', this.onPointerUp);
-        if (
-            drag.started &&
-            this.isFloating(drag.panel) &&
-            this.isOverDock(drag.panel)
-        ) {
-            this.redock(drag.panel);
+        if (drag.started && this.isFloating(drag.panel) && this.isOverDock(drag.panel)) {
+            const panel = drag.panel;
+            if (panel.id === 'options-panel-keyboard') {
+                if (drag.wasMinimized) {
+                    this.dockKeyboardPanel(panel);
+                    this.syncMinimizedPanelWidths();
+                } else {
+                    panel.classList.remove('options-panel--floating');
+                    delete panel.dataset.floating;
+                    this.setPanelMinimized(panel, false);
+                }
+            } else {
+                this.setPanelMinimized(panel, drag.wasMinimized, false);
+                this.redock(panel);
+            }
         }
         this.dragState = null;
     };
@@ -684,6 +856,10 @@ export class OptionsModal {
      * minimizes the other docked panels. Floating panels expand independently.
      */
     private expandPanel(panel: HTMLElement) {
+        if (panel.id === 'options-panel-keyboard') {
+            this.setPanelMinimized(panel, false);
+            return;
+        }
         if (!this.isFloating(panel)) {
             for (const id of PANEL_ORDER) {
                 const other = this.getPanelElement(id);
@@ -705,12 +881,18 @@ export class OptionsModal {
 
     private closePanel(panel: HTMLElement) {
         panel.classList.add('options-panel--hidden');
+        if (panel.id === 'options-panel-keyboard') {
+            panel.classList.add('options-panel--minimized');
+            this.dockKeyboardPanel(panel);
+        }
         const modal = this.getModal();
         const visiblePanels = modal?.querySelectorAll(
             '.options-panel:not(.options-panel--hidden)'
         );
         if (!visiblePanels?.length) {
             this.closeModal();
+        } else {
+            this.syncMinimizedPanelWidths();
         }
     }
 
@@ -752,6 +934,7 @@ export class OptionsModal {
                 startX: evt.clientX,
                 startY: evt.clientY,
                 started: false,
+                wasMinimized: panel.classList.contains('options-panel--minimized'),
             };
             document.addEventListener('pointermove', this.onPointerMove);
             document.addEventListener('pointerup', this.onPointerUp);
@@ -787,12 +970,6 @@ export class OptionsModal {
                 return;
             }
             evt.stopPropagation();
-            if (closeBtn.classList.contains('options-keyboard-close')) {
-                document
-                    .getElementById('options-keyboard-toggle')
-                    ?.classList.add('options-keyboard-toggle--hidden');
-                return;
-            }
             const panel = closeBtn.closest('.options-panel') as HTMLElement | null;
             if (panel) {
                 this.closePanel(panel);
@@ -810,9 +987,6 @@ export class OptionsModal {
         }
 
         this.resetPanelLayout();
-        document
-            .getElementById('options-keyboard-toggle')
-            ?.classList.remove('options-keyboard-toggle--hidden');
         this.setupPanelInteractions();
 
         for (const panel of Object.values(panels)) {
@@ -840,6 +1014,12 @@ export class OptionsModal {
 
         document.dispatchEvent(new Event('apple2:options-open'));
         MicroModal.show('options-modal');
+        this.syncMinimizedPanelWidths();
+        void document.fonts?.ready.then(() => {
+            if (this.isOpen()) {
+                this.syncMinimizedPanelWidths();
+            }
+        });
     };
 
     closeModal = () => {

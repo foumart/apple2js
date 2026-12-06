@@ -46,7 +46,7 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
 <link rel="apple-touch-icon" href="img/webapp-iphone.png" />
 <link rel="apple-touch-icon" size="72x72" href="img/webapp-ipad.png" />
 <link rel="shortcut icon" href="img/logoicon.png" />
-<link rel="stylesheet" type="text/css" href="css/apple2.css" />
+<link rel="stylesheet" type="text/css" href="css/apple2.css?v=20261206e" />
 
 <!-- Disk Index -->
 <script type="text/javascript" src="json/disks/index.js"></script>
@@ -118,12 +118,21 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
             <div class="options-panel-body"></div>
           </div>
           <div class="options-emulator-row" id="options-emulator-row">
-            <div class="options-keyboard-toggle" id="options-keyboard-toggle">
-              <button type="button" class="options-keyboard-main" id="options-keyboard-main" onclick="Apple2.toggleKeyboard()" title="Show Keyboard" aria-pressed="false">
-                <svg class="options-panel-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="3" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3.5 6h1.2M6.2 6h1.2M8.8 6h1.2M11.4 6h1.2M3.5 8.3h1.2M6.2 8.3h1.2M8.8 8.3h1.2M11.4 8.3h1.2M4.2 10.6h7.6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
-                <span class="options-panel-title">KEYBOARD</span>
-              </button>
-              <button type="button" class="options-panel-close options-keyboard-close" aria-label="Close keyboard shortcut">×</button>
+            <div class="options-panel options-panel--keyboard" id="options-panel-keyboard">
+              <div class="options-panel-chrome">
+                <div class="options-panel-drag-handle">
+                  <svg class="options-panel-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="3" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3.5 6h1.2M6.2 6h1.2M8.8 6h1.2M11.4 6h1.2M3.5 8.3h1.2M6.2 8.3h1.2M8.8 8.3h1.2M11.4 8.3h1.2M4.2 10.6h7.6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+                  <span class="options-panel-title">KEYBOARD</span>
+                </div>
+                <button type="button" class="options-panel-toggle" aria-expanded="false" aria-label="Expand Keyboard panel"></button>
+                <div class="options-panel-actions">
+                  <button type="button" class="options-panel-minimize" aria-expanded="false" aria-label="Expand Keyboard panel">+</button>
+                  <button type="button" class="options-panel-close" aria-label="Close Keyboard panel">×</button>
+                </div>
+              </div>
+              <div class="options-panel-body">
+                <div id="options-keyboard"></div>
+              </div>
             </div>
           <div class="options-panel options-panel--system" id="options-panel-system">
             <div class="options-panel-chrome">
@@ -420,6 +429,6 @@ html.apple2-embedded-boot .outer { visibility: hidden !important; }
       />
       </filter>
   </svg>
-  <script src="dist/main2e.bundle.js?v=20261205b"></script>
+  <script src="dist/main2e.bundle.js?v=20261206f"></script>
 </body>
 </html>

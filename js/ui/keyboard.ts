@@ -224,8 +224,7 @@ type Key = Key2 | Key2e | KeyPravetz82;
 type KeyFunction = (key: KeyboardEvent) => void;
 
 export default class KeyBoard {
-    private kb: HTMLElement;
-    private keys;
+    private keys: typeof keys2 | typeof keys2e | typeof keyspravetz82;
 
     private shifted = false;
     private controlled = false;
@@ -294,8 +293,10 @@ export default class KeyBoard {
     }
 
     shiftKey(down: boolean) {
-        const shiftKeys = this.kb.querySelectorAll(
-            this.layout !== 'pravetz82' ? '.key-Shift' : '.key-ЛАТ'
+        const shiftKeys = document.querySelectorAll(
+            this.layout !== 'pravetz82'
+                ? '.keyboard-board .key-Shift'
+                : '.keyboard-board .key-ЛАТ'
         );
         this.shifted = down;
         if (down) {
@@ -312,45 +313,45 @@ export default class KeyBoard {
     }
 
     controlKey(down: boolean) {
-        const ctrlKey = this.kb.querySelector(
-            this.layout !== 'pravetz82' ? '.key-Control' : '.key-МК'
+        const ctrlKeys = document.querySelectorAll(
+            this.layout !== 'pravetz82'
+                ? '.keyboard-board .key-Control'
+                : '.keyboard-board .key-МК'
         );
         this.controlled = down;
-        if (down) {
-            ctrlKey!.classList.add('active');
-        } else {
-            ctrlKey!.classList.remove('active');
-        }
+        ctrlKeys.forEach((key) => {
+            key.classList.toggle('active', down);
+        });
     }
 
     commandKey(down: boolean) {
-        const commandKey = this.kb.querySelector('.key-OPEN_APPLE');
-        if (!commandKey) {
-            return;
-        }
+        const commandKeys = document.querySelectorAll(
+            '.keyboard-board .key-OPEN_APPLE'
+        );
         this.commanded = down;
         if (down) {
             this.io.buttonDown(0);
-            commandKey.classList.add('active');
         } else {
             this.io.buttonUp(0);
-            commandKey.classList.remove('active');
         }
+        commandKeys.forEach((key) => {
+            key.classList.toggle('active', down);
+        });
     }
 
     optionKey(down: boolean) {
-        const optionKey = this.kb.querySelector('.key-CLOSED_APPLE');
-        if (!optionKey) {
-            return;
-        }
+        const optionKeys = document.querySelectorAll(
+            '.keyboard-board .key-CLOSED_APPLE'
+        );
         this.optioned = down;
         if (down) {
             this.io.buttonDown(1);
-            optionKey.classList.add('active');
         } else {
             this.io.buttonUp(1);
-            optionKey.classList.remove('active');
         }
+        optionKeys.forEach((key) => {
+            key.classList.toggle('active', down);
+        });
     }
 
     /**
@@ -361,8 +362,10 @@ export default class KeyBoard {
      *     otherwise the used state is set to true.
      */
     capslockKey(down?: boolean | undefined) {
-        const capsLock = this.kb.querySelector(
-            this.layout !== 'pravetz82' ? '.key-Lock' : '.key-ЛАТ2'
+        const capsLock = document.querySelectorAll(
+            this.layout !== 'pravetz82'
+                ? '.keyboard-board .key-Lock'
+                : '.keyboard-board .key-ЛАТ2'
         );
 
         if (arguments.length === 0) {
@@ -378,11 +381,9 @@ export default class KeyBoard {
             this.capslocked = down;
         }
 
-        if (this.capslocked) {
-            capsLock!.classList.add('active');
-        } else {
-            capsLock!.classList.remove('active');
-        }
+        capsLock.forEach((key) => {
+            key.classList.toggle('active', this.capslocked);
+        });
     }
 
     reset(event: Event) {
@@ -392,8 +393,12 @@ export default class KeyBoard {
     }
 
     create(el: string) {
-        this.kb = document.querySelector(el)!;
-        this.kb.classList.add('layout-' + this.layout);
+        const root = document.querySelector(el);
+        if (!root) {
+            return;
+        }
+        root.classList.add('keyboard-board');
+        root.classList.add('layout-' + this.layout);
         let x, y, row, key, label, label1, label2;
 
         const buildLabel = (k: string) => {
@@ -408,7 +413,7 @@ export default class KeyBoard {
             row = document.createElement('div');
             row.classList.add('row');
             row.classList.add(`row${y}`);
-            this.kb.append(row);
+            root.append(row);
             for (x = 0; x < this.keys[0][y].length; x++) {
                 const key1 = this.keys[0][y][x];
                 const key2 = this.keys[1][y][x];
@@ -449,6 +454,7 @@ export default class KeyBoard {
                     key.addEventListener('touchstart', mouseDown);
                     key.addEventListener('touchend', mouseUp);
                     key.addEventListener('touchleave', mouseUp);
+                    key.addEventListener('touchcancel', mouseUp);
                 }
 
                 row.append(key);
@@ -699,7 +705,10 @@ export default class KeyBoard {
     }
 
     private genMouseUp(target: HTMLElement) {
-        return () => target.classList.remove('pressed');
+        return () => {
+            target.classList.remove('pressed');
+            this.io.keyUp();
+        };
     }
 
     private keydown = (evt: KeyboardEvent) => {

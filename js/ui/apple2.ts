@@ -659,11 +659,6 @@ function setKeyboardVisible(visible: boolean) {
     if (btn) {
         btn.title = label;
     }
-    const optionsBtn = document.getElementById('options-keyboard-main');
-    if (optionsBtn) {
-        optionsBtn.title = label;
-        optionsBtn.setAttribute('aria-pressed', String(visible));
-    }
     notifyEmbedHostKeyboard(visible);
     requestAnimationFrame(() => {
         window.dispatchEvent(new Event('resize'));
@@ -1103,6 +1098,7 @@ async function onLoaded(
 
     keyboard = new KeyBoard(cpu, io, keyboardLayout);
     keyboard.create('#keyboard');
+    keyboard.create('#options-keyboard');
     keyboard.setFunction('F1', () => cpu.reset());
     keyboard.setFunction('F2', (event) => {
         if (event.shiftKey) {

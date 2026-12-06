@@ -1163,6 +1163,8 @@ body.embedded-page.apple2e #display {
     border-top-color: #77ff77cc;
     border-left-color: #77ff77cc;
     border-radius: 8px;
+    outline: 1px solid #000;
+    outline-offset: 0;
     /*box-shadow:
         inset 0 0 10px rgba(0, 255, 0, 0.06),
         0 0 8px rgba(0, 255, 0, 0.12);*/
@@ -1211,7 +1213,7 @@ body.embedded-page.apple2e #display {
     touch-action: none;
 }
 
-/* Keeps the keyboard shortcut at the bottom-left of the Emulator panel, however tall it is. */
+/* Keeps the keyboard tab beside the Emulator panel when it is collapsed. */
 #options-modal .options-emulator-row {
     display: flex;
     flex-direction: row;
@@ -1224,56 +1226,190 @@ body.embedded-page.apple2e #display {
     pointer-events: auto;
 }
 
-#options-modal .options-keyboard-toggle {
+#options-modal > .options-panel--keyboard {
+    max-width: none;
+}
+
+#options-modal .options-panel--keyboard:not(.options-panel--minimized) {
+    display: flex;
+    max-width: none;
+    height: auto !important;
+}
+
+#options-modal .options-panel--keyboard:not(.options-panel--minimized) .options-panel-body {
+    display: flex;
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 6px;
+    overflow: hidden;
+}
+
+#options-keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    height: auto;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: Helvetica, sans-serif;
+    letter-spacing: 0;
+}
+
+#options-keyboard .row {
+    display: flex;
+    align-items: stretch;
+    flex: 0 0 auto;
+    gap: 3px;
+    width: auto;
+    margin: 0;
+}
+
+#options-keyboard .key {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex: 0 0 auto;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: auto;
     margin: 0;
-    padding: 4px 4px 4px 6px;
-    border: 2px solid #44cc44cc;
-    border-top-color: #77ff77cc;
-    border-left-color: #77ff77cc;
-    border-radius: 8px;
-    background: #001400;
-    color: #0f0;
-    font-family: 'PrintChar', sans-serif;
+    padding: 0;
+    position: relative;
+    background-color: #f0edd0;
+    color: #222;
+    border-radius: 4px;
+    border: 1px solid #c8c4a4;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+    box-sizing: border-box;
+    font-weight: bold;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+/* A letter key is a square. Its padding is based on its own width. */
+#options-keyboard .key::before {
+    content: '';
+    display: block;
+    width: 100%;
+    padding-top: 100%;
+}
+
+#options-keyboard .key-Delete::before,
+#options-keyboard .key-Tab::before,
+#options-keyboard .key-Control::before,
+#options-keyboard .key-Return::before,
+#options-keyboard .key-Shift::before,
+#options-keyboard .key-Lock::before,
+#options-keyboard .key-nbsp::before {
+    display: none;
+}
+
+#options-keyboard .key-Delete,
+#options-keyboard .key-Tab {
+    flex-grow: 1.7;
+}
+
+#options-keyboard .key-Delete {
+    flex-grow: 2.6;
+}
+
+#options-keyboard .key-Control,
+#options-keyboard .key-Return {
+    flex-grow: 2.8;
+}
+
+#options-keyboard .key-Shift {
+    flex-grow: 2.15;
+}
+
+#options-keyboard .key-Lock {
+    flex-grow: 1.45;
+}
+
+#options-keyboard .key-nbsp {
+    flex-grow: 6;
+}
+
+#options-keyboard .key div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    text-align: center;
+    line-height: 1.05;
+}
+
+#options-keyboard .key div br {
+    display: none;
+}
+
+#options-keyboard .key span {
     font-size: 8px;
-    letter-spacing: -0.5px;
     line-height: 1;
     white-space: nowrap;
 }
 
-#options-modal .options-keyboard-toggle--hidden {
-    display: none;
-}
-
-#options-modal .options-keyboard-main {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: inherit;
-    font-family: inherit;
-    font-size: inherit;
-    letter-spacing: inherit;
+#options-keyboard .key div > span:first-child:not(:last-child) {
+    font-size: 6px;
     line-height: 1;
-    cursor: pointer;
-    box-shadow: none;
 }
 
-#options-modal .options-keyboard-main:hover,
-#options-modal .options-keyboard-main:active {
-    background: transparent;
-    border: none;
-    color: #2aff3c;
+#options-keyboard .key .small {
+    font-size: 7px;
+    font-weight: bold;
+    letter-spacing: -0.3px;
+    line-height: 1;
 }
 
-body.keyboard-visible #options-modal .options-keyboard-toggle {
-    color: #2aff3c;
+#options-keyboard .pressed {
+    background-color: #d8d4b4;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+}
+
+#options-keyboard .active {
+    background-color: #b7e7b0;
+    color: #063;
+}
+
+#options-keyboard .key-OPEN_APPLE div,
+#options-keyboard .key-CLOSED_APPLE div {
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
+}
+
+#options-keyboard .key-OPEN_APPLE div {
+    background-image: url(../img/open-apple32.png);
+}
+
+#options-keyboard .key-OPEN_APPLE.active div {
+    background-image: url(../img/open-apple32-green.png);
+}
+
+#options-keyboard .key-CLOSED_APPLE div {
+    background-image: url(../img/closed-apple32.png);
+}
+
+#options-keyboard .key-CLOSED_APPLE.active div {
+    background-image: url(../img/closed-apple32-green.png);
+}
+
+#options-keyboard .key-OPEN_APPLE span.small,
+#options-keyboard .key-CLOSED_APPLE span.small,
+#options-keyboard .key-OPEN_APPLE span,
+#options-keyboard .key-CLOSED_APPLE span {
+    font-size: 0;
+    line-height: 0;
 }
 
 #options-modal .options-panel-drag-handle:active {
@@ -1407,6 +1543,22 @@ body.keyboard-visible #options-modal .options-keyboard-toggle {
 
 #options-modal .options-dock .options-panel--minimized {
     flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+}
+
+#options-modal .options-panel--minimized .options-panel-toggle {
+    flex: 0 0 0;
+    width: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+#options-modal .options-panel--minimized .options-panel-title {
+    white-space: nowrap;
 }
 
 #options-modal .options-top-right {
