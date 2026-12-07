@@ -28,6 +28,26 @@ export function applyShowDisk(showDisk: boolean) {
     document.body.classList.toggle('hide-disk', !showDisk);
 }
 
+/**
+ * Choose File in the Load Disk dialog stays available unless local=false.
+ * disk=true only shows the disk controls; it does not hide the file picker.
+ */
+export function readAllowLocalFile(search: string | URLSearchParams): boolean {
+    const params =
+        typeof search === 'string'
+            ? new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+            : search;
+    if (!params.has('local')) return true;
+    return params.get('local') !== 'false';
+}
+
+export function applyAllowLocalFile(allow: boolean) {
+    const input = document.getElementById('local_file') as HTMLInputElement | null;
+    const form = input?.closest('form');
+    if (form) form.style.display = allow ? '' : 'none';
+    if (input) input.disabled = !allow;
+}
+
 /** Canonical 1× layout height for embed scale (844÷2 chrome, 1260÷2 keyboard). */
 export function getChromeLayoutHeight(keyboardVisible: boolean): number {
     return keyboardVisible ? OUTER_KEYBOARD_H : OUTER_CHROME_H;

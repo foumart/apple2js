@@ -41,7 +41,7 @@ import { System } from './system';
 import { Options } from '../options';
 import { HttpBlockDisk } from 'js/formats/http_block_disk';
 import { getNameAndExtension } from 'js/components/util/files';
-import { applyShowDisk, applyEmbeddedScreenLayout, readShowDiskParam, readDiskQueryPath } from '../embed_options';
+import { applyShowDisk, applyAllowLocalFile, applyEmbeddedScreenLayout, readShowDiskParam, readAllowLocalFile, readDiskQueryPath } from '../embed_options';
 import {
     getActiveDiskSourceUrl,
     initDiskAutosave,
@@ -228,6 +228,10 @@ export function handleDrop(_driveNo: number, event: DragEvent) {
         }
     }
     const dt = event.dataTransfer!;
+    const allowLocal = readAllowLocalFile(window.location.search);
+    if (dt.files.length && !allowLocal) {
+        return;
+    }
     if (dt.files.length === 1) {
         const runOnLoad = event.shiftKey;
         doLoadLocal(_driveNo as DriveNumber, dt.files[0], { runOnLoad });
@@ -327,7 +331,11 @@ export function doLoad(event: MouseEvent | KeyboardEvent) {
 
     const localFile = document.querySelector<HTMLInputElement>('#local_file')!;
     const files = localFile.files;
-    if (files && files.length === 1) {
+    if (
+        readAllowLocalFile(window.location.search) &&
+        files &&
+        files.length === 1
+    ) {
         const runOnLoad = event.shiftKey;
         doLoadLocal(driveNo, files[0], { runOnLoad });
     } else if (url) {
@@ -1098,6 +1106,7 @@ async function onLoaded(
         const diskParam = new URLSearchParams(window.location.search).get('disk');
         applyEmbeddedScreenLayout(diskParam === 'true');
     }
+    applyAllowLocalFile(readAllowLocalFile(window.location.search));
 
     ready = Promise.all([audio.ready, apple2.ready]);
 
