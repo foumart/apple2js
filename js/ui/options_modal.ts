@@ -14,7 +14,7 @@ import {
     SLIDER_OPTION,
     SliderOption,
 } from '../options';
-import { SCREEN_SCANLINE, SCREEN_SMOOTH } from './screen';
+import { SCREEN_DEBUG_GRID, SCREEN_SCANLINE, SCREEN_SMOOTH } from './screen';
 
 type OptionsPanelId = 'screen' | 'audio' | 'joystick' | 'system' | 'network';
 
@@ -183,6 +183,10 @@ export class OptionsModal {
         for (let i = 0; i < listOptions.length; i++) {
             const option = listOptions[i];
             const next = listOptions[i + 1];
+            // Drawn on the B/W + MONO row of the palette group.
+            if (option.name === SCREEN_DEBUG_GRID) {
+                continue;
+            }
             if (
                 option.name === SCREEN_SCANLINE &&
                 next?.name === SCREEN_SMOOTH &&
@@ -308,7 +312,10 @@ export class OptionsModal {
                     if (name === 'gl_canvas' || name === 'palette') {
                         container.classList.add('radio-group--inline');
                     }
-                    for (const value of radioOption.values) {
+                    const appendRadio = (
+                        parent: HTMLElement,
+                        value: RadioOption['values'][number]
+                    ) => {
                         const radioLabel = document.createElement('label');
                         radioLabel.className = 'radio-option';
                         const radioElement = document.createElement('input');
@@ -331,7 +338,43 @@ export class OptionsModal {
                         }
                         radioLabel.appendChild(radioElement);
                         radioLabel.appendChild(text);
-                        container.appendChild(radioLabel);
+                        parent.appendChild(radioLabel);
+                    };
+                    if (name === 'palette') {
+                        // CRT / RGB / GREY on the first row, B/W / MONO / DEBUG on the second.
+                        const rows = [
+                            radioOption.values.slice(0, 3),
+                            radioOption.values.slice(3),
+                        ];
+                        rows.forEach((values, index) => {
+                            const row = document.createElement('span');
+                            row.className = 'radio-group__row';
+                            for (const value of values) {
+                                appendRadio(row, value);
+                            }
+                            if (index === rows.length - 1) {
+                                const debug =
+                                    this.options.getOptions()[SCREEN_DEBUG_GRID];
+                                if (debug) {
+                                    row.appendChild(
+                                        this.renderCheckboxInLabel(
+                                            debug,
+                                            (evt) => {
+                                                this.options.setOption(
+                                                    evt.target.id,
+                                                    evt.target.checked
+                                                );
+                                            }
+                                        )
+                                    );
+                                }
+                            }
+                            container.appendChild(row);
+                        });
+                    } else {
+                        for (const value of radioOption.values) {
+                            appendRadio(container, value);
+                        }
                     }
                     container.id = name;
                     listItem.appendChild(container);

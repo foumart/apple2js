@@ -65,11 +65,15 @@ export interface OptionHandler {
     setOption: (name: string, value: string | boolean | number) => void;
 }
 
+// Debug overlay starts off on every load and is not restored from storage.
+const EPHEMERAL_OPTIONS = new Set(['debug_grid']);
+
 export class Options {
     private prefs: Prefs = new Prefs();
     private options: Record<string, Option> = {};
     private handlers: Record<string, OptionHandler> = {};
     private sections: OptionSection[] = [];
+    private sessionValues: Record<string, boolean> = {};
 
     addOptions(handler: OptionHandler) {
         const sections = handler.getOptions();
@@ -83,6 +87,11 @@ export class Options {
                 this.handlers[name] = handler;
                 this.options[name] = option;
                 if (type === ACTION_OPTION) {
+                    continue;
+                }
+                if (EPHEMERAL_OPTIONS.has(name) && type === BOOLEAN_OPTION) {
+                    this.sessionValues[name] = false;
+                    handler.setOption(name, false);
                     continue;
                 }
                 const value = this.getOption(name);
@@ -107,6 +116,9 @@ export class Options {
         const option = this.options[name];
         if (option) {
             const { name, defaultVal, type } = option;
+            if (EPHEMERAL_OPTIONS.has(name) && type === BOOLEAN_OPTION) {
+                return this.sessionValues[name] ?? false;
+            }
             const stringVal = String(defaultVal);
             const prefVal = this.prefs.readPref(name, stringVal);
             switch (type) {
@@ -126,6 +138,15 @@ export class Options {
             const option = this.options[name];
             if (option.type === ACTION_OPTION) {
                 handler.setOption(name, value);
+                return;
+            }
+            if (
+                EPHEMERAL_OPTIONS.has(name) &&
+                option.type === BOOLEAN_OPTION
+            ) {
+                const on = Boolean(value);
+                this.sessionValues[name] = on;
+                handler.setOption(name, on);
                 return;
             }
             this.prefs.writePref(name, String(value));
