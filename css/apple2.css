@@ -1251,10 +1251,19 @@ body.embedded-page.apple2e #display {
     max-width: none;
 }
 
-#options-modal .options-panel--keyboard:not(.options-panel--minimized):not(.options-panel--floating) {
+#options-modal .options-panel--keyboard:not(.options-panel--minimized):not(.options-panel--floating):not(.options-keyboard-full) {
     display: flex;
     max-width: none;
     height: auto !important;
+}
+
+#options-modal .options-panel--keyboard.options-keyboard-full:not(.options-panel--minimized) {
+    display: flex;
+}
+
+#options-modal .options-panel--keyboard.options-keyboard-full:not(.options-panel--minimized) .options-panel-body {
+    flex: 1 1 auto;
+    overflow: hidden;
 }
 
 #options-modal .options-panel--keyboard:not(.options-panel--minimized) .options-panel-body {
@@ -1283,7 +1292,7 @@ body.embedded-page.apple2e #display {
 #options-keyboard.is-sized .row {
     flex: 0 0 auto;
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
 }
 
 #options-keyboard.is-sized .key::before {
@@ -1316,9 +1325,17 @@ body.embedded-page.apple2e #display {
     touch-action: none;
 }
 
-#options-modal .options-keyboard-outside[aria-pressed='true'] {
+#options-modal .options-keyboard-outside[aria-pressed='true'],
+#options-modal .options-keyboard-fullscreen[aria-pressed='true'] {
     color: #2aff3c;
     background: #001400;
+}
+
+#options-modal .options-keyboard-fullscreen svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: 2px auto 0;
 }
 
 #options-keyboard {
@@ -1562,7 +1579,8 @@ body.embedded-page.apple2e #display {
 
 #options-modal .options-panel-minimize,
 #options-modal .options-panel-close,
-#options-modal .options-keyboard-outside {
+#options-modal .options-keyboard-outside,
+#options-modal .options-keyboard-fullscreen {
     width: 16px;
     height: 16px;
     padding: 0;
@@ -1580,7 +1598,8 @@ body.embedded-page.apple2e #display {
 
 #options-modal .options-panel-minimize:hover,
 #options-modal .options-panel-close:hover,
-#options-modal .options-keyboard-outside:hover {
+#options-modal .options-keyboard-outside:hover,
+#options-modal .options-keyboard-fullscreen:hover {
     color: #2aff3c;
     /*box-shadow: 0 0 4px rgba(0, 255, 0, 0.25);*/
 }

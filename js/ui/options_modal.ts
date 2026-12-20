@@ -621,10 +621,11 @@ export class OptionsModal {
         panel.style.bottom = '';
         panel.style.zIndex = '';
         panel.style.boxSizing = '';
-        panel.classList.remove('options-panel--floating');
+        panel.classList.remove('options-panel--floating', 'options-keyboard-full');
         delete panel.dataset.floating;
         delete panel.dataset.keyboardSized;
         this.clearKeyboardSize(panel);
+        this.placeDockForKeyboard();
     }
 
     /**
@@ -643,7 +644,13 @@ export class OptionsModal {
         delete panel.dataset.floating;
         const margin = 4;
         const gap = 6;
-        const width = Math.max(160, dock.offsetLeft - margin - gap);
+        const fullWidth = panel.dataset.keyboardFull === '1';
+        // Measure the dock at the bottom first. A full-width keyboard then
+        // lifts the settings stack so its bottom sits on the keyboard.
+        dock.style.bottom = '';
+        const width = fullWidth
+            ? Math.max(160, modal.clientWidth - margin * 2)
+            : Math.max(160, dock.offsetLeft - margin - gap);
         panel.style.position = 'absolute';
         panel.style.boxSizing = 'border-box';
         panel.style.left = `${margin}px`;
@@ -655,8 +662,97 @@ export class OptionsModal {
         panel.style.minWidth = '0';
         panel.style.right = 'auto';
         panel.style.zIndex = '2';
+        panel.classList.toggle('options-keyboard-full', fullWidth);
         delete panel.dataset.keyboardSized;
         this.clearKeyboardSize(panel);
+        this.syncKeyboardFullscreenButton(panel);
+        this.placeDockForKeyboard();
+        if (fullWidth) {
+            this.fitFullscreenKeyboard(panel);
+            this.placeDockForKeyboard();
+        }
+    }
+
+    /**
+     * Full-width keys grow with the panel. Shrink the keyboard if the
+     * settings stack above it would otherwise run off the top of the screen.
+     */
+    private fitFullscreenKeyboard(panel: HTMLElement) {
+        const modal = this.getModal();
+        const dock = this.getDock();
+        if (!modal || !dock) {
+            return;
+        }
+        const close = modal.querySelector<HTMLElement>('.options-close');
+        const minTop = close ? close.offsetTop + close.offsetHeight + 6 : 38;
+        const maxHeight = Math.max(
+            120,
+            modal.clientHeight - 4 - 6 - dock.offsetHeight - minTop
+        );
+        if (panel.offsetHeight > maxHeight) {
+            panel.style.height = `${maxHeight}px`;
+            this.fitKeyboardKeys(panel);
+        }
+    }
+
+    private keyboardWantsFullWidth(panel: HTMLElement): boolean {
+        return panel.dataset.keyboardFull === '1';
+    }
+
+    private syncKeyboardFullscreenButton(panel: HTMLElement) {
+        const button = panel.querySelector<HTMLButtonElement>(
+            '.options-keyboard-fullscreen'
+        );
+        if (!button) {
+            return;
+        }
+        const on = this.keyboardWantsFullWidth(panel);
+        button.setAttribute('aria-pressed', String(on));
+        button.title = on ? 'Keyboard on the left' : 'Full width keyboard';
+        button.setAttribute(
+            'aria-label',
+            on ? 'Keyboard on the left' : 'Full width keyboard'
+        );
+    }
+
+    private toggleKeyboardFullscreen(panel: HTMLElement) {
+        const on = !this.keyboardWantsFullWidth(panel);
+        if (on) {
+            panel.dataset.keyboardFull = '1';
+        } else {
+            delete panel.dataset.keyboardFull;
+        }
+        panel.classList.remove('options-panel--floating');
+        delete panel.dataset.floating;
+        delete panel.dataset.keyboardSized;
+        this.syncKeyboardFullscreenButton(panel);
+        this.setPanelMinimized(panel, false);
+    }
+
+    /**
+     * Settings tabs stay bottom-aligned. When the keyboard is full width,
+     * that bottom edge is the top of the keyboard.
+     */
+    private placeDockForKeyboard() {
+        const dock = this.getDock();
+        const keyboard = document.getElementById('options-panel-keyboard');
+        if (!dock) {
+            return;
+        }
+        const keyboardOpen =
+            !!keyboard &&
+            !keyboard.classList.contains('options-panel--hidden') &&
+            !keyboard.classList.contains('options-panel--minimized') &&
+            !this.isFloating(keyboard);
+        if (
+            keyboardOpen &&
+            keyboard &&
+            this.keyboardWantsFullWidth(keyboard)
+        ) {
+            dock.style.bottom = `${4 + keyboard.offsetHeight + 6}px`;
+        } else {
+            dock.style.bottom = '';
+        }
     }
 
     private collapseKeyboardPanel() {
@@ -683,6 +779,7 @@ export class OptionsModal {
                 this.dockKeyboardPanel(panel);
                 this.syncMinimizedPanelWidths();
             }
+            this.placeDockForKeyboard();
             return;
         }
         if (this.isFloating(panel)) {
@@ -695,6 +792,7 @@ export class OptionsModal {
                 }
                 this.fitKeyboardKeys(panel);
             }
+            this.placeDockForKeyboard();
             return;
         }
         this.expandKeyboardPanel(panel);
@@ -760,10 +858,23 @@ export class OptionsModal {
         const unitH = (availH - (rows.length - 1) * 4) / rows.length;
         const unit = Math.max(14, Math.min(unitW, unitH));
         board.style.setProperty('--key-unit', `${unit}px`);
+        // Each row spans the same width, so the first and last keys line up.
         rows.forEach((row) => {
-            row.querySelectorAll<HTMLElement>('.key').forEach((key) => {
+            const keys = [...row.querySelectorAll<HTMLElement>('.key')];
+            let units = 0;
+            keys.forEach((key) => {
+                units += parseFloat(key.dataset.grow || '1');
+            });
+            const gaps = Math.max(0, keys.length - 1) * 3;
+            const inner = Math.max(0, availW - gaps);
+            let used = 0;
+            keys.forEach((key, index) => {
                 const grow = parseFloat(key.dataset.grow || '1');
-                const wide = unit * grow;
+                const wide =
+                    index === keys.length - 1
+                        ? Math.max(0, inner - used)
+                        : (inner * grow) / units;
+                used += wide;
                 key.style.flex = `0 0 ${wide}px`;
                 key.style.width = `${wide}px`;
                 key.style.height = `${unit}px`;
@@ -844,10 +955,20 @@ export class OptionsModal {
             modal.appendChild(panel);
         }
         this.setPanelMinimized(panel, true, false);
-        panel.style.width = `${width}px`;
-        panel.style.maxWidth = `${width}px`;
+        // Measure this header on its own. The keyboard has an extra button, so
+        // the shared tab width would clip its close button.
+        panel.style.width = '';
+        panel.style.maxWidth = 'none';
+        const dragWidth = Math.max(width, panel.offsetWidth);
+        panel.style.width = `${dragWidth}px`;
+        panel.style.maxWidth = `${dragWidth}px`;
         panel.style.height = 'auto';
         panel.style.boxSizing = 'border-box';
+        if (panel.id === 'options-panel-keyboard') {
+            delete panel.dataset.keyboardFull;
+            this.syncKeyboardFullscreenButton(panel);
+            this.placeDockForKeyboard();
+        }
     }
 
     /** Returns a floating panel to its canonical slot in the dock. */
@@ -1021,6 +1142,9 @@ export class OptionsModal {
                 this.redock(panel);
             }
         }
+        if (drag.started) {
+            this.layoutKeyboardPanel();
+        }
         this.dragState = null;
     };
 
@@ -1056,6 +1180,8 @@ export class OptionsModal {
         panel.classList.add('options-panel--hidden');
         if (panel.id === 'options-panel-keyboard') {
             panel.classList.add('options-panel--minimized');
+            delete panel.dataset.keyboardFull;
+            this.syncKeyboardFullscreenButton(panel);
             this.dockKeyboardPanel(panel);
         }
         const modal = this.getModal();
@@ -1066,6 +1192,7 @@ export class OptionsModal {
             this.closeModal();
         } else {
             this.syncMinimizedPanelWidths();
+            this.layoutKeyboardPanel();
         }
     }
 
@@ -1136,6 +1263,17 @@ export class OptionsModal {
 
         modal.addEventListener('click', (evt) => {
             const target = evt.target as HTMLElement;
+            const fullscreenBtn = target.closest('.options-keyboard-fullscreen');
+            if (fullscreenBtn) {
+                evt.stopPropagation();
+                const panel = fullscreenBtn.closest(
+                    '.options-panel'
+                ) as HTMLElement | null;
+                if (panel) {
+                    this.toggleKeyboardFullscreen(panel);
+                }
+                return;
+            }
             const minimizeBtn = target.closest('.options-panel-minimize');
             if (minimizeBtn) {
                 evt.stopPropagation();
