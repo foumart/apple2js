@@ -1167,7 +1167,7 @@ body.embedded-page.apple2e #display {
     position: absolute;
     inset: 0;
     pointer-events: auto;
-    background: transparent;
+    background: rgba(0, 0, 0, 0.28);
 }
 
 #options-modal .options-panel {
@@ -1672,6 +1672,8 @@ body.embedded-page.apple2e #display {
     border-top-color: #77ff77cc;
     border-left-color: #77ff77cc;
     border-radius: 8px;
+    outline: 1px solid #000;
+    outline-offset: 0;
     /*text-shadow: 0 0 4px rgba(0, 255, 0, 0.45);*/
     /*box-shadow: inset 0 0 6px rgba(0, 255, 0, 0.08);*/
 }
