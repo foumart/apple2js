@@ -96,6 +96,13 @@ const appConfig = merge(baseConfig, {
             publicPath: '/dist/',
         },
         client: false,
+        proxy: [
+            {
+                context: (pathname) => pathname.endsWith('.php'),
+                target: 'http://localhost',
+                changeOrigin: true,
+            },
+        ],
     },
 });
 
