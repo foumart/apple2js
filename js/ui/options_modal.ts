@@ -719,6 +719,19 @@ export class OptionsModal {
         const on = !this.keyboardWantsFullWidth(panel);
         if (on) {
             panel.dataset.keyboardFull = '1';
+            // An open panel above a full-width keyboard leaves too little
+            // height, so collapse every other docked panel first.
+            for (const id of PANEL_ORDER) {
+                const other = this.getPanelElement(id);
+                if (
+                    other &&
+                    !other.classList.contains('options-panel--hidden') &&
+                    !this.isFloating(other) &&
+                    !other.classList.contains('options-panel--minimized')
+                ) {
+                    this.setPanelMinimized(other, true, false);
+                }
+            }
         } else {
             delete panel.dataset.keyboardFull;
         }
